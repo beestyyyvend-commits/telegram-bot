@@ -1,5 +1,6 @@
 import json
 import os
+import asyncio
 from telegram import Update
 from telegram.ext import (
     ApplicationBuilder,
@@ -10,11 +11,8 @@ from telegram.ext import (
 # ============ CONFIG ============
 BOT_TOKEN = "8265586529:AAFeGzmQGYudRQB-UV7cr7KxT9tazyxb6DA"  # Replace with your bot token
 DATA_FILE = "data.json"
-
-# List of allowed Telegram user IDs (admins)
-ADMIN_IDS = [7791961671, 7494119239]  # replace with your Telegram user IDs
+ADMIN_IDS = [7791961671, 7494119239]  # Telegram user IDs
 # ================================
-
 
 # ---------- Helper functions ----------
 def load_data():
@@ -30,12 +28,11 @@ def save_data(data):
 def is_admin(user_id):
     return user_id in ADMIN_IDS
 
-async def reject_non_admin(update):
+async def reject_non_admin(update: Update):
     await update.message.reply_text("🚫 You are not authorized to use this bot.")
 # --------------------------------------
 
-
-# ---------- Core Commands ----------
+# ---------- Bot Commands ----------
 async def add(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         await reject_non_admin(update)
@@ -56,7 +53,6 @@ async def add(update: Update, context: ContextTypes.DEFAULT_TYPE):
     save_data(data)
 
     await update.message.reply_text(f"✅ Added entry for *{site}*", parse_mode="Markdown")
-
 
 async def update_entry(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
@@ -85,7 +81,6 @@ async def update_entry(update: Update, context: ContextTypes.DEFAULT_TYPE):
     save_data(data)
     await update.message.reply_text(f"✅ Updated *{field}* for *{site}*", parse_mode="Markdown")
 
-
 async def delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         await reject_non_admin(update)
@@ -98,7 +93,6 @@ async def delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     site = args[0].lower()
     data = load_data()
-
     if site not in data:
         await update.message.reply_text(f"❌ No entry found for {site}")
         return
@@ -106,7 +100,6 @@ async def delete(update: Update, context: ContextTypes.DEFAULT_TYPE):
     del data[site]
     save_data(data)
     await update.message.reply_text(f"🗑️ Deleted entry for *{site}*", parse_mode="Markdown")
-
 
 async def list_entries(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
@@ -129,7 +122,6 @@ async def list_entries(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(msg, parse_mode="Markdown")
 
-
 async def clear(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not is_admin(update.effective_user.id):
         await reject_non_admin(update)
@@ -146,20 +138,11 @@ async def clear(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode="Markdown"
         )
 
-
-# ---------- The /mark command ----------
 async def mark(update: Update, context: ContextTypes.DEFAULT_TYPE):
     fancy_line = "✦ ─────────────── ✦ ─────────────── ✦"
     await update.message.reply_text(fancy_line)
-# --------------------------------------
 
-
-# ---------- UPDATED: /show command ----------
 async def show(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """
-    Usage: /show <site>
-    Shows username, password, and link for the given site (admin-only).
-    """
     if not is_admin(update.effective_user.id):
         await reject_non_admin(update)
         return
@@ -171,7 +154,6 @@ async def show(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     site = args[0].lower()
     data = load_data()
-
     if site not in data:
         await update.message.reply_text(f"❌ No entry found for *{site}*", parse_mode="Markdown")
         return
@@ -186,9 +168,8 @@ async def show(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(msg, parse_mode="Markdown")
 # --------------------------------------
 
-
 # ---------- Main Function ----------
-def main():
+async def main():
     app = ApplicationBuilder().token(BOT_TOKEN).build()
 
     app.add_handler(CommandHandler("add", add))
@@ -197,11 +178,11 @@ def main():
     app.add_handler(CommandHandler("list", list_entries))
     app.add_handler(CommandHandler("clear", clear))
     app.add_handler(CommandHandler("mark", mark))
-    app.add_handler(CommandHandler("show", show))  # <-- register show command
+    app.add_handler(CommandHandler("show", show))
 
     print("🤖 Bot is running...")
-    app.run_polling()
-
+    await app.run_polling()
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+    asyncio.run(main())
